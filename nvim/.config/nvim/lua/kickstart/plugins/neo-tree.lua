@@ -1,6 +1,10 @@
 -- Neo-tree is a Neovim plugin to browse the file system
 -- https://github.com/nvim-neo-tree/neo-tree.nvim
 
+local function win_nav(direction)
+  require('kickstart.win_nav').smart(direction)
+end
+
 return {
   'nvim-neo-tree/neo-tree.nvim',
   version = '*',
@@ -63,6 +67,18 @@ return {
         ['<2-LeftMouse>'] = 'open',
         ['<cr>'] = 'open',
         ['<esc>'] = 'cancel', -- close preview or floating neo-tree window
+        ['<C-h>'] = function()
+          win_nav 'h'
+        end,
+        ['<C-j>'] = function()
+          win_nav 'j'
+        end,
+        ['<C-k>'] = function()
+          win_nav 'k'
+        end,
+        ['<C-l>'] = function()
+          win_nav 'l'
+        end,
         ['P'] = { 'toggle_preview', config = { use_float = true, use_image_nvim = true } },
         ['l'] = 'focus_preview',
         ['S'] = 'open_split',

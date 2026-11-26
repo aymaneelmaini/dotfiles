@@ -1,7 +1,13 @@
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
+local cargo_bin = vim.fn.expand '~/.cargo/bin'
+if vim.fn.isdirectory(cargo_bin) == 1 then
+    vim.env.PATH = cargo_bin .. ':' .. (vim.env.PATH or '')
+end
+
 vim.g.have_nerd_font = true
+vim.g.tmux_navigator_no_mappings = 1
 
 vim.o.number = true
 vim.o.relativenumber = true
@@ -62,6 +68,29 @@ vim.keymap.set('n', '<leader>bn', ':bnext<CR>', { desc = '[B]uffer [N]ext' })
 vim.keymap.set('n', '<leader>bp', ':bprev<CR>', { desc = '[B]uffer [P]revious' })
 vim.keymap.set('n', '<leader>bd', ':bdelete<CR>', { desc = '[B]uffer [D]elete' })
 vim.keymap.set('n', '<leader>bD', ':bwipeout<CR>', { desc = '[B]uffer [D]elete (wipeout)' })
+
+local function setup_window_nav_keymaps()
+    local nav = require 'kickstart.win_nav'
+    local maps = {
+        { '<C-h>', 'h', 'left' },
+        { '<C-j>', 'j', 'down' },
+        { '<C-k>', 'k', 'up' },
+        { '<C-l>', 'l', 'right' },
+    }
+
+    for _, spec in ipairs(maps) do
+        local key, dir, label = spec[1], spec[2], spec[3]
+        vim.keymap.set('n', key, function()
+            nav.smart(dir)
+        end, { desc = 'Navigate ' .. label })
+        vim.keymap.set('t', key, function()
+            vim.cmd 'stopinsert'
+            nav.smart(dir)
+        end, { desc = 'Navigate ' .. label })
+    end
+end
+
+setup_window_nav_keymaps()
 
 vim.api.nvim_create_autocmd('TextYankPost', {
     desc = 'Highlight when yanking (copying) text',
@@ -447,9 +476,10 @@ require('lazy').setup({
             vim.list_extend(ensure_installed, {
                 'stylua',
                 'clang-format',
-                -- 'cpplint',
+                'cpplint',
                 'ktlint',
                 'markdownlint',
+                'xmlformatter',
             })
             require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
@@ -686,10 +716,34 @@ require('lazy').setup({
             'TmuxNavigatePrevious',
         },
         keys = {
-            { '<C-h>', '<cmd>TmuxNavigateLeft<cr>', desc = 'Navigate left (tmux/nvim)' },
-            { '<C-j>', '<cmd>TmuxNavigateDown<cr>', desc = 'Navigate down (tmux/nvim)' },
-            { '<C-k>', '<cmd>TmuxNavigateUp<cr>', desc = 'Navigate up (tmux/nvim)' },
-            { '<C-l>', '<cmd>TmuxNavigateRight<cr>', desc = 'Navigate right (tmux/nvim)' },
+            {
+                '<C-h>',
+                function()
+                    require('kickstart.win_nav').smart 'h'
+                end,
+                desc = 'Navigate left (tmux/nvim)',
+            },
+            {
+                '<C-j>',
+                function()
+                    require('kickstart.win_nav').smart 'j'
+                end,
+                desc = 'Navigate down (tmux/nvim)',
+            },
+            {
+                '<C-k>',
+                function()
+                    require('kickstart.win_nav').smart 'k'
+                end,
+                desc = 'Navigate up (tmux/nvim)',
+            },
+            {
+                '<C-l>',
+                function()
+                    require('kickstart.win_nav').smart 'l'
+                end,
+                desc = 'Navigate right (tmux/nvim)',
+            },
             { '<C-\\>', '<cmd>TmuxNavigatePrevious<cr>', desc = 'Navigate to previous (tmux/nvim)' },
         },
     },
@@ -753,28 +807,38 @@ require('lazy').setup({
     },
     {
         'nvim-treesitter/nvim-treesitter',
+        lazy = false,
         build = ':TSUpdate',
-        main = 'nvim-treesitter.configs', -- Sets main module to use for opts
-        -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
-        opts = {
-            ensure_installed = { 'bash', 'c', 'cpp', 'kotlin', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc', 'xml' },
-            -- Autoinstall languages that are not installed
-            auto_install = true,
-            highlight = {
-                enable = true,
-                -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-                --  If you are experiencing weird indenting issues, add the language to
-                --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-                additional_vim_regex_highlighting = { 'ruby' },
-            },
-            indent = { enable = true, disable = { 'ruby' } },
-        },
-        -- There are additional nvim-treesitter modules that you can use to interact
-        -- with nvim-treesitter. You should go explore a few and see what interests you:
-        --
-        --    - Incremental selection: Included, see `:help nvim-treesitter-incremental-selection-mod`
-        --    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
-        --    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
+        config = function()
+            local ts = require 'nvim-treesitter'
+            local langs = {
+                'bash',
+                'c',
+                'cpp',
+                'kotlin',
+                'diff',
+                'html',
+                'lua',
+                'luadoc',
+                'markdown',
+                'markdown_inline',
+                'query',
+                'vim',
+                'vimdoc',
+                'xml',
+            }
+
+            ts.setup()
+            ts.install(langs):wait(300000)
+
+            vim.api.nvim_create_autocmd('FileType', {
+                pattern = langs,
+                callback = function()
+                    vim.treesitter.start()
+                    vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+                end,
+            })
+        end,
     },
     {
         'akinsho/toggleterm.nvim',
@@ -785,11 +849,6 @@ require('lazy').setup({
                 direction = 'horizontal',
                 size = 15,
             }
-
-            -- Toggle default horizontal terminal
-            vim.keymap.set('n', '<leader>m', function()
-                vim.cmd 'ToggleTerm'
-            end, { desc = '[M]ake - toggle terminal (horizontal)' })
 
             -- Toggle float terminal
             vim.keymap.set('n', '<leader>tf', function()
@@ -823,6 +882,13 @@ require('lazy').setup({
         end,
     },
 
+    {
+        'MeanderingProgrammer/render-markdown.nvim',
+        dependencies = { 'nvim-treesitter/nvim-treesitter', 'echasnovski/mini.icons' },
+        opts = {},
+        ft = { 'markdown' },
+    },
+
     -- The following comments only work if you have downloaded the kickstart repo, not just copy pasted the
     -- init.lua. If you want these files, they are in the repository, so you can just download them and
     -- place them in the correct locations.
@@ -837,7 +903,7 @@ require('lazy').setup({
     require 'kickstart.plugins.lint',
     require 'kickstart.plugins.autopairs',
     require 'kickstart.plugins.neo-tree',
-    require 'kickstart.plugins.gitsigns', -- adds gitsigns recommend keymaps
+    -- require 'kickstart.plugins.gitsigns', -- adds gitsigns recommend keymaps
 
     -- NOTE: The import below can automatically add your own plugins, configuration, etc from `lua/custom/plugins/*.lua`
     --    This is the easiest way to modularize your config.
