@@ -7,29 +7,22 @@ source <(fzf --zsh)
 export PATH=$HOME/.local/bin:$PATH
 export PATH=$PATH:/opt/zig
 
-# temp
-alias run="pnpm run"
 alias gccc="gcc -Wall -Wextra"
 alias vim="nvim"
 
-
-
-
-# for mobile dev
-# export ANDROID_HOME=$HOME/Android/Sdk
-# export PATH=$PATH:$ANDROID_HOME/emulator
-# export PATH=$PATH:$ANDROID_HOME/platform-tools
-export PATH="$PATH:$HOME/dev/flutter/bin"
-
-eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-
 alias gl='git log --pretty=format:"%C(magenta)%h %C(white) %an  %ar%C(auto)  %D%n%s%n"'
 
+export NVM_DIR="$HOME/.nvm"
+source /usr/share/nvm/init-nvm.sh
 
-if [ -f '/home/geek/google-cloud-sdk/path.zsh.inc' ]; then . '/home/geek/google-cloud-sdk/path.zsh.inc'; fi
-if [ -f '/home/geek/google-cloud-sdk/completion.zsh.inc' ]; then . '/home/geek/google-cloud-sdk/completion.zsh.inc'; fi
+#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
+export SDKMAN_DIR="/home/geek/.sdkman"
+[[ -s "/home/geek/.sdkman/bin/sdkman-init.sh" ]] && source "/home/geek/.sdkman/bin/sdkman-init.sh"
 
-export PATH="/home/geek/.config/herd-lite/bin:$PATH"
-export PHP_INI_SCAN_DIR="/home/geek/.config/herd-lite/bin:$PHP_INI_SCAN_DIR"
-export ANDROID_HOME=/home/geek/Android/Sdk
-export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+# pnpm
+export PNPM_HOME="/home/geek/.local/share/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end

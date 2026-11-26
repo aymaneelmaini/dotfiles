@@ -1,0 +1,84 @@
+{
+  "$schema": "/etc/xdg/swaync/configSchema.json",
+  "ignore-gtk-theme": true,
+
+  "positionX": "right",
+  "positionY": "top",
+  "control-center-positionX": "right",
+  "control-center-positionY": "top",
+  "control-center-margin-top": 36,
+  "control-center-margin-bottom": 8,
+  "control-center-margin-right": 8,
+  "control-center-margin-left": 8,
+  "control-center-width": 380,
+  "control-center-height": -1,
+  "fit-to-screen": false,
+  "layer-shell-cover-screen": true,
+  "layer-shell": true,
+  "layer": "overlay",
+  "control-center-layer": "overlay",
+  "cssPriority": "user",
+
+  "notification-body-image-height": 80,
+  "notification-body-image-width": 160,
+  "notification-inline-replies": true,
+  "notification-window-width": 380,
+  "notification-window-radius": 4,
+  "notification-icon-corner-radius": 4,
+  "notification-grouping": true,
+  "notification-2fa-action": true,
+
+  "timeout": 8,
+  "timeout-low": 4,
+  "timeout-critical": 0,
+  "keyboard-shortcuts": true,
+  "image-visibility": "when-available",
+  "transition-time": 150,
+  "hide-on-clear": true,
+  "hide-on-action": true,
+  "script-fail-notify": true,
+  "relative-timestamps": true,
+  "text-empty": "No notifications",
+
+  "widgets": [
+    "title",
+    "dnd",
+    "notifications"
+  ],
+  "widget-config": {
+    "title": {
+      "text": "Notifications",
+      "clear-all-button": true,
+      "button-text": "Clear all"
+    },
+    "dnd": {
+      "text": "Do Not Disturb"
+    },
+    "notifications": {
+      "vexpand": true
+    }
+  },
+
+  "scripts": {
+    "notification-sound-normal": {
+      "exec": "/home/geek/.config/swaync/scripts/notification-sound.sh normal",
+      "urgency": "Normal",
+      "run-on": "receive"
+    },
+    "notification-sound-low": {
+      "exec": "/home/geek/.config/swaync/scripts/notification-sound.sh low",
+      "urgency": "Low",
+      "run-on": "receive"
+    },
+    "notification-sound-critical": {
+      "exec": "/home/geek/.config/swaync/scripts/notification-sound.sh critical",
+      "urgency": "Critical",
+      "run-on": "receive"
+    },
+    "open-deeplink": {
+      "exec": "/home/geek/.config/swaync/scripts/open-deeplink.sh",
+      "run-on": "action",
+      "body": ".*(https?://|slack://|discord://|vscode://|cursor://|jetbrains://).*"
+    }
+  }
+}
